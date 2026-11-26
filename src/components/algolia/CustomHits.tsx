@@ -1,8 +1,7 @@
 /* eslint-disable import/named */
 'use client'
 
-import type { UseHitsProps } from 'react-instantsearch'
-import { Highlight, useHits } from 'react-instantsearch'
+import { Highlight, useHits, useInstantSearch } from 'react-instantsearch'
 import Link from 'next/link'
 
 import {
@@ -19,10 +18,51 @@ import {
   WebsiteIcon,
   YoutubeIcon,
 } from '../Icons'
+import NoResultsFallback from './NoResultsFallback'
 
+import type { TYPE_OPTIONS } from '@/config/options'
+import {
+  guideDocuments,
+  matchDocuments,
+  type SearchDocument,
+  searchPath,
+} from '@/lib/search/documents'
 import { capitalizeFirstLetter } from '@/lib/utils'
 
-const HitItem = ({ hits, onHitClick }): JSX.Element => {
+type SearchResultType = (typeof TYPE_OPTIONS)[number] | 'guide' | 'research'
+
+const searchTypeLabels: Record<SearchResultType, string> = {
+  video: '影片',
+  'youtube-channel': 'YouTube',
+  instagram: 'Instagram',
+  twitter: 'Twitter',
+  facebook: 'Facebook',
+  podcast: 'Podcast',
+  article: '文章',
+  website: '網站',
+  thesis: '學位論文',
+  pdf: 'PDF',
+  book: '書籍',
+  guide: '知識指南',
+  research: '研究論文',
+}
+
+function getSearchTypeLabel(type: string): string {
+  return Object.hasOwn(searchTypeLabels, type)
+    ? searchTypeLabels[type as SearchResultType]
+    : capitalizeFirstLetter(type)
+}
+
+type IndexedDocument = SearchDocument & Record<string, unknown>
+type SearchHit =
+  | SearchDocument
+  | ReturnType<typeof useHits<IndexedDocument>>['hits'][number]
+type HitProps = { onHitClick: () => void }
+
+const HitItem = ({
+  hits,
+  onHitClick,
+}: HitProps & { hits: SearchHit[] }): JSX.Element => {
   const iconMap = {
     video: <VideoIcon />,
     'youtube-channel': <YoutubeIcon />,
@@ -35,41 +75,44 @@ const HitItem = ({ hits, onHitClick }): JSX.Element => {
     thesis: <ThesisIcon />,
     pdf: <DocumentIcon />,
     book: <BookOpenIcon />,
-    paper: <ThesisIcon />,
+    guide: <BookOpenIcon />,
+    research: <ThesisIcon />,
   }
+
+  console.log(hits)
 
   return (
     <>
       {hits.map((hit) => {
-        const isPaperType = Boolean(hit?.type === undefined && hit.doi)
-        const linkHerf = isPaperType
-          ? `/research/${hit.slug}`
-          : `/database/${hit.category}/${hit.slug}`
-        const icon: JSX.Element = isPaperType
-          ? iconMap.paper
-          : iconMap[hit.type]
+        const icon = iconMap[hit.type ?? 'research']
 
         return (
-          <div key={hit.objectID} onClick={() => onHitClick(false)}>
+          <div key={hit.objectID} onClick={onHitClick}>
             <Link
               className='group my-1.5 flex items-center rounded-sm bg-muted-foreground/5 px-2 py-3 transition-colors hover:bg-muted-foreground/30 sm:my-3 sm:px-3'
-              href={linkHerf}
+              href={searchPath(hit)}
               prefetch={false}
             >
               <div className='ml-1 mr-2 flex items-center justify-center p-1 text-primary/60 sm:mr-2.5'>
                 {icon}
               </div>
               <div className='flex flex-[1_1_0] flex-col gap-0.5'>
-                <Highlight
-                  hit={hit}
-                  attribute='title'
-                  className='Hit-label block'
-                  classNames={{
-                    highlighted: 'bg-transparent text-primary font-semibold',
-                    nonHighlighted: 'text-foreground/80',
-                    root: 'text-sm',
-                  }}
-                />
+                {'__position' in hit && hit._highlightResult?.title ? (
+                  <Highlight
+                    hit={hit}
+                    attribute='title'
+                    className='Hit-label block'
+                    classNames={{
+                      highlighted: 'bg-transparent text-primary font-semibold',
+                      nonHighlighted: 'text-foreground/80',
+                      root: 'text-sm',
+                    }}
+                  />
+                ) : (
+                  <span className='text-sm text-foreground/80'>
+                    {hit.title}
+                  </span>
+                )}
                 <span className='line-clamp-2 pl-[1px] text-xs text-muted-foreground/80'>
                   {hit?.metaDescription}
                 </span>
@@ -83,37 +126,43 @@ const HitItem = ({ hits, onHitClick }): JSX.Element => {
   )
 }
 
-type HitProps = UseHitsProps & {
-  onHitClick: (isSearchBoxOpen: boolean) => void
-}
-
-// FIXME: TypeScript Any
-// For displaying result that match the query (hit!)
-const CustomHits = (props: HitProps): JSX.Element => {
-  const { hits } = useHits(props)
-  const hitMap: { [key: string]: any[] } = {}
-
-  hits.forEach((hit: any) => {
-    const type = hit.type ?? 'research'
-    if (hitMap[type]) {
-      hitMap[type].push(hit)
-    } else {
-      hitMap[type] = [hit]
-    }
+const CustomHits = ({ onHitClick }: HitProps): JSX.Element => {
+  const { hits } = useHits<IndexedDocument>()
+  const { indexUiState, results, status } = useInstantSearch({
+    catchError: true,
   })
-
-  console.log('hits', hits)
+  const query = indexUiState.query || ''
+  const guides = matchDocuments(guideDocuments, query)
+  const localIds = new Set(guides.map(({ objectID }) => objectID))
+  const groups = new Map<string, SearchHit[]>()
+  const remoteHits =
+    query && results.query === query && status !== 'error' ? hits : []
+  for (const hit of [
+    ...guides,
+    ...remoteHits.filter((hit) => !localIds.has(hit.objectID)),
+  ]) {
+    const group = hit.type ?? 'research'
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group).push(hit)
+  }
+  const failed = query && status === 'error'
+  if (!groups.size && !failed) return <NoResultsFallback />
 
   return (
-    <div className='flex-1 basis-60 overflow-scroll px-4 py-4 md:px-6'>
-      {Object.keys(hitMap).map((type) => (
+    <div className='flex-1 basis-60 overflow-auto px-4 py-4 md:px-6'>
+      {Array.from(groups, ([type, items]) => (
         <section key={type}>
           <div className='mb-3 pt-4 font-semibold'>
-            {capitalizeFirstLetter(type)}
+            {getSearchTypeLabel(type)}
           </div>
-          <HitItem hits={hitMap[type]} onHitClick={props.onHitClick} />
+          <HitItem hits={items} onHitClick={onHitClick} />
         </section>
       ))}
+      {failed && (
+        <p role='status' className='text-sm text-muted-foreground'>
+          暫時無法搜尋資料庫與研究論文，請稍後再試。
+        </p>
+      )}
     </div>
   )
 }

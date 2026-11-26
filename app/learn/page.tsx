@@ -60,7 +60,7 @@ export default function LearnPage(): JSX.Element {
             <h1 className='mb-12 font-serif text-5xl md:mb-32 md:text-6xl'>
               <span>Psychedelic Compass</span>
             </h1>
-            <div className='text-base text-secondary-foreground sm:text-lg md:ml-auto md:w-[45%]'>
+            <div className='text-base text-secondary-foreground md:ml-auto md:w-[45%]'>
               <p>以研究文獻為基礎，認識啟靈物質、理解研究發現與使用風險</p>
               <GuideDisclaimer />
             </div>
@@ -70,21 +70,21 @@ export default function LearnPage(): JSX.Element {
           <div className='space-y-16 sm:space-y-20'>
             <section
               aria-labelledby='compounds-title'
-              className='grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16'
+              className='grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-x-24 lg:gap-y-16 xl:gap-x-32'
             >
-              <div className='space-y-6'>
+              <div className='contents'>
                 <div className='space-y-2'>
                   <h2
                     id='compounds-title'
-                    className='text-2xl font-semibold tracking-tight sm:text-3xl'
+                    className='text-base font-semibold tracking-tight sm:text-xl'
                   >
                     經典啟靈物質
                   </h2>
-                  <p className='text-base tracking-wider text-muted-foreground'>
+                  <p className='text-base tracking-wide text-muted-foreground'>
                     Classic psychedelics
                   </p>
                 </div>
-                <p className='text-base text-secondary-foreground sm:text-lg sm:leading-[1.8]'>
+                <p className='max-w-[32rem] text-sm text-secondary-foreground sm:leading-[1.8] lg:col-start-2 lg:text-base'>
                   啟靈物質（psychedelics）是一類能明顯改變感知、情緒與思考方式的精神活性物質。這些變化可以表現在形狀與色彩的感受、時間感，以及對自身與周遭世界的體驗；「迷幻」並不表示每次都會看見不存在的事物。經典啟靈物質包括
                   LSD、psilocybin 與 mescaline
                   等，它們的共同藥理特徵，是啟靈作用主要透過活化血清素 5-HT₂A
@@ -92,32 +92,36 @@ export default function LearnPage(): JSX.Element {
                   psilocybin 與 mescaline，也有像 LSD 這樣的半合成物質
                 </p>
               </div>
-              <SubstanceCards group='classic' />
+              <div className='mt-16 min-w-0 lg:col-start-2'>
+                <SubstanceCards group='classic' />
+              </div>
             </section>
             <section
               aria-labelledby='non-classic-title'
-              className='grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16'
+              className='grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-x-24 lg:gap-y-16 xl:gap-x-32'
             >
-              <div className='space-y-6'>
+              <div className='contents'>
                 <div className='space-y-2'>
                   <h2
                     id='non-classic-title'
-                    className='text-2xl font-semibold tracking-tight sm:text-3xl'
+                    className='text-base font-semibold tracking-tight sm:text-xl'
                   >
                     非經典啟靈物質
                   </h2>
-                  <p className='text-base tracking-wider text-muted-foreground'>
+                  <p className='text-base tracking-wide text-muted-foreground'>
                     Non-classic psychedelics
                   </p>
                 </div>
-                <p className='text-base text-secondary-foreground sm:text-lg sm:leading-[1.8]'>
+                <p className='max-w-[32rem] text-sm text-secondary-foreground sm:leading-[1.8] lg:col-start-2 lg:text-base'>
                   非經典啟靈物質（non-classic psychedelics）
                   用來概括其他作用機制的物質，他們可能具有不同的藥理作用機制。MDMA
                   雖然也可能改變時間感與視覺感受，主要作用卻涉及單胺轉運蛋白，與經典啟靈物質不同。
                   Ketamine 則以 NMDA 受體拮抗作用為特徵
                 </p>
               </div>
-              <SubstanceCards group='non-classic' />
+              <div className='min-w-0 lg:col-start-2'>
+                <SubstanceCards group='non-classic' />
+              </div>
             </section>
           </div>
         </SubstanceCardHighlights>
@@ -133,7 +137,7 @@ export default function LearnPage(): JSX.Element {
               <div className='space-y-3'>
                 <h2
                   id={`${id}-title`}
-                  className='text-2xl font-semibold tracking-tight sm:text-3xl'
+                  className='text-base tracking-tight sm:text-xl'
                 >
                   {title}
                 </h2>
