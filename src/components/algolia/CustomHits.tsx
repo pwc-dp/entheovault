@@ -79,8 +79,6 @@ const HitItem = ({
     research: <ThesisIcon />,
   }
 
-  console.log(hits)
-
   return (
     <>
       {hits.map((hit) => {
